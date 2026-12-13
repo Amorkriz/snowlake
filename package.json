@@ -1,0 +1,29 @@
+{
+  "name": "snowlake",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "等山醒来 · 雪湖漫游 | An interactive alpine lake in Three.js and WebGL 2.",
+  "license": "MIT",
+  "repository": "github:Amorkriz/snowlake",
+  "homepage": "https://cogniflux.me/snowlake/",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:offline": "node scripts/build.mjs --offline",
+    "preview": "node scripts/preview.mjs",
+    "start": "npm run build && npm run preview",
+    "test": "npm run build && npm run build:offline && node tests/smoke.mjs"
+  },
+  "dependencies": {
+    "three": "0.175.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.0",
+    "prettier": "3.6.2",
+    "sharp": "0.34.5"
+  }
+}

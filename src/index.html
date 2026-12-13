@@ -1,0 +1,924 @@
+<!doctype html>
+<html lang="zh-Hans">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>等山醒来 · 雪湖写实版</title>
+    <meta
+      name="description"
+      content="穿过落雪松林，在湖面划船，或飞到山脊看日出。一个可自由探索的三维雪湖。"
+    />
+    <meta name="theme-color" content="#101d24" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23101d24'/%3E%3Ccircle cx='43' cy='17' r='7' fill='%23ffcc87'/%3E%3Cpath d='M6 42 20 23 28 35 36 26 58 44M13 50H52' fill='none' stroke='%23fcf8ed' stroke-width='3'/%3E%3C/svg%3E"
+    />
+    <!-- THREE-LICENSE
+Material credits · Poly Haven · CC0
+https://polyhaven.com/a/snow_01
+https://polyhaven.com/a/pine_bark
+https://polyhaven.com/a/rock_face_03
+https://polyhaven.com/a/weathered_planks
+https://polyhaven.com/a/snow_02
+https://polyhaven.com/a/rocky_trail
+-->
+    <style>
+      :root {
+        --gold: #f4ce91;
+        --ink: #101d24;
+        --glass: rgba(19, 33, 42, 0.61);
+        --edge: rgba(255, 255, 255, 0.18);
+        --serif: 'Songti SC', 'STSong', 'Noto Serif SC', serif;
+      }
+      * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+        user-select: none;
+      }
+      body {
+        margin: 0;
+        background: var(--ink);
+        color: #faf7ee;
+        overscroll-behavior: none;
+        touch-action: none;
+        overflow: hidden;
+        font:
+          14px -apple-system,
+          BlinkMacSystemFont,
+          'PingFang SC',
+          'Microsoft YaHei',
+          sans-serif;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      #view,
+      #shade,
+      #ui,
+      .veil,
+      #boot {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      #view {
+        cursor: grab;
+        touch-action: none;
+        outline: none;
+      }
+      #view:active {
+        cursor: grabbing;
+      }
+      #shade {
+        pointer-events: none;
+        background:
+          linear-gradient(
+            180deg,
+            rgba(12, 23, 33, 0.4),
+            transparent 16%,
+            transparent 77%,
+            rgba(9, 18, 26, 0.6)
+          ),
+          radial-gradient(ellipse at 54% 46%, transparent 41%, rgba(13, 22, 28, 0.16) 99%);
+        transition: opacity 0.4s;
+      }
+      #ui {
+        pointer-events: none;
+        transition: opacity 0.4s;
+        text-shadow: 0 1px 8px #07101c88;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        pointer-events: auto;
+        cursor: pointer;
+        background: none;
+        border: none;
+        padding: 0;
+        transition: 0.23s;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        white-space: nowrap;
+      }
+      button:focus-visible {
+        outline: 2px solid var(--gold);
+        outline-offset: 4px;
+      }
+      svg {
+        width: 19px;
+        height: 19px;
+        stroke: currentColor;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 1.5;
+        fill: none;
+        flex: none;
+      }
+      #brand {
+        position: absolute;
+        left: 3.1%;
+        top: 3.6%;
+        display: flex;
+        align-items: center;
+        gap: 17px;
+      }
+      #brand svg {
+        width: 51px;
+        height: 46px;
+        stroke-width: 1.45;
+        color: #fff4da;
+        filter: drop-shadow(0px 2px 5px #0003);
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+        font-weight: normal;
+      }
+      h1 {
+        font: 600 24px/1.1 var(--serif);
+        letter-spacing: 0.22em;
+      }
+      #place {
+        font-size: 11px;
+        letter-spacing: 0.19em;
+        line-height: 1;
+        margin-top: 8px;
+        color: #fff5df;
+      }
+      #compass {
+        width: 202px;
+        height: 53px;
+        position: absolute;
+        top: 3.85%;
+        left: 50%;
+        transform: translateX(-50%);
+        mask-image: linear-gradient(90deg, transparent, #000 26%, #000 74%, transparent);
+      }
+      nav {
+        position: absolute;
+        top: 3.6%;
+        right: 3.1%;
+        display: flex;
+        gap: 9px;
+        align-items: center;
+      }
+      .round,
+      .glass,
+      #context,
+      #hint,
+      .veil aside {
+        background: var(--glass);
+        border: 1px solid var(--edge);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+      }
+      .round {
+        width: 41px;
+        height: 41px;
+        border-radius: 50%;
+        position: relative;
+      }
+      .round:after {
+        content: attr(aria-label);
+        position: absolute;
+        top: 50px;
+        background: #0b1723df;
+        padding: 7px 11px;
+        border-radius: 4px;
+        font-size: 12px;
+        white-space: nowrap;
+        opacity: 0;
+        transition: 0.2s;
+        pointer-events: none;
+        color: #fff;
+        right: -2px;
+      }
+      .round:hover:after {
+        opacity: 1;
+      }
+      .round:hover,
+      .glass:hover,
+      #context:hover {
+        background: #27343dca;
+        border-color: #f0dcc1;
+        color: var(--gold);
+      }
+      #guide {
+        position: absolute;
+        left: 3.1%;
+        bottom: 4.6%;
+        display: flex;
+        align-items: center;
+        gap: 26px;
+        color: #f6f8f9;
+        font-size: 13px;
+        letter-spacing: 0.045em;
+      }
+      #guide button,
+      .hint {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        text-shadow: inherit;
+      }
+      kbd {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 24px;
+        height: 23px;
+        padding: 0 5px;
+        font:
+          500 12px/1 -apple-system,
+          sans-serif;
+        letter-spacing: 0.03em;
+        color: #fbfaf3;
+        border: 1px solid #ffffff82;
+        border-radius: 5px;
+        background: #12212c33;
+      }
+      #guide button:hover {
+        color: var(--gold);
+      }
+      #mapBtn {
+        position: absolute;
+        bottom: 3.6%;
+        right: 3.1%;
+        border-radius: 32px;
+        padding: 11px 17px;
+        letter-spacing: 0.09em;
+        font-size: 13px;
+      }
+      #mapBtn kbd {
+        border: none;
+        background: transparent;
+        color: #e9ddc4;
+        padding: 0 0 0 5px;
+        min-width: 0;
+        height: 16px;
+      }
+      #context,
+      #hint {
+        border-radius: 28px;
+        padding: 10px 18px 10px 11px;
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        letter-spacing: 0.075em;
+      }
+      #context {
+        bottom: 14%;
+        background: #111e29ad;
+      }
+      #context kbd {
+        background: #fae9c9;
+        color: #233544;
+        border-radius: 50%;
+        font-size: 13px;
+        width: 27px;
+        height: 27px;
+        text-shadow: none;
+      }
+      #hint {
+        top: 14%;
+        font-size: 13px;
+        opacity: 0;
+        transition: opacity 0.3s;
+        padding: 10px 19px;
+      }
+      #hint.visible {
+        opacity: 1;
+      }
+      #veil {
+        z-index: 4;
+        display: grid;
+        place-items: center;
+        background: #08142077;
+        backdrop-filter: blur(7px);
+        -webkit-backdrop-filter: blur(7px);
+      }
+      .veil aside {
+        width: min(88vw, 520px);
+        border-radius: 16px;
+        background: linear-gradient(155deg, #213741fa, #0f1d27f7);
+        padding: 27px 30px 28px;
+        max-height: 93dvh;
+        overflow-y: auto;
+        touch-action: pan-y;
+        box-shadow: 0 25px 90px #03080e67;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      h2 {
+        font: 600 24px var(--serif);
+        letter-spacing: 0.13em;
+      }
+      .close {
+        height: 34px;
+        width: 34px;
+        border: 1px solid #ffffff44;
+        border-radius: 50%;
+        color: #e9efe9;
+        font-size: 22px;
+        font-weight: 200;
+      }
+      #map {
+        width: 100%;
+        height: auto;
+        display: block;
+        margin: 14px 0 7px;
+        border-radius: 10px;
+      }
+      .trip {
+        width: 100%;
+        text-align: left;
+        border-top: 1px solid #ffffff1c;
+        justify-content: flex-start;
+        padding: 11px 0;
+        font-family: var(--serif);
+        font-size: 17px;
+        letter-spacing: 0.08em;
+      }
+      .trip small {
+        font:
+          12px -apple-system,
+          sans-serif;
+        color: #b4c4ca;
+        letter-spacing: 0.03em;
+        margin-left: auto;
+      }
+      .trip b {
+        font: italic 16px Georgia;
+        color: var(--gold);
+        width: 23px;
+      }
+      .trip:hover {
+        color: var(--gold);
+        padding-left: 4px;
+      }
+      .muted {
+        color: #c1cdd0;
+        font-size: 13px;
+        line-height: 1.7;
+        margin: 13px 0;
+        letter-spacing: 0.025em;
+      }
+      #help dl {
+        display: grid;
+        grid-template-columns: 36% auto;
+        line-height: 1.55;
+        font-size: 13px;
+      }
+      dd,
+      dt {
+        padding: 9px 0;
+        border-bottom: 1px solid #ffffff18;
+        margin: 0;
+      }
+      dt {
+        color: #f4cf96;
+      }
+      #roll {
+        max-width: min(95vw, 1350px);
+        position: relative;
+      }
+      #roll button {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        background: #0008;
+      }
+      video {
+        max-width: 100%;
+        max-height: 88vh;
+        display: block;
+        background: #000;
+        border-radius: 4px;
+      }
+      #boot {
+        z-index: 7;
+        display: grid;
+        place-content: center;
+        text-align: center;
+        gap: 20px;
+        background: linear-gradient(150deg, #536874, #13222f);
+        transition: opacity 0.8s;
+        pointer-events: none;
+      }
+      #boot span {
+        font-size: 12px;
+        letter-spacing: 0.28em;
+        opacity: 0.78;
+      }
+      #boot div {
+        height: 1px;
+        width: 140px;
+        background: #ffffff2b;
+        overflow: hidden;
+      }
+      #boot div:after {
+        content: '';
+        width: 57%;
+        height: 1px;
+        background: var(--gold);
+        display: block;
+        animation: load 1.4s infinite ease-in-out alternate;
+      }
+      @keyframes load {
+        from {
+          transform: translateX(-85%);
+        }
+        to {
+          transform: translateX(160%);
+        }
+      }
+      #touch {
+        display: none;
+      }
+      body.clear #shade,
+      body.clear #ui {
+        opacity: 0;
+      }
+      body.clear #ui * {
+        pointer-events: none;
+      }
+      @media (max-width: 1020px) {
+        #compass {
+          display: none;
+        }
+        #guide {
+          gap: 14px;
+          font-size: 12px;
+        }
+        .round {
+          width: 37px;
+          height: 37px;
+        }
+      }
+      @media (pointer: coarse), (max-width: 780px) {
+        #guide,
+        .round:after {
+          display: none;
+        }
+        #touch {
+          display: block;
+        }
+        #brand svg {
+          display: none;
+        }
+        h1 {
+          font-size: 20px;
+        }
+        #place {
+          font-size: 10px;
+        }
+        #brand {
+          top: max(20px, env(safe-area-inset-top));
+          left: 5%;
+        }
+        nav {
+          gap: 6px;
+          top: max(21px, env(safe-area-inset-top));
+          right: 4%;
+        }
+        .round {
+          width: 33px;
+          height: 33px;
+        }
+        svg {
+          width: 16px;
+          height: 16px;
+        }
+        #fullBtn {
+          display: none;
+        }
+        #mapBtn {
+          bottom: max(20px, env(safe-area-inset-bottom));
+          right: 5%;
+          padding: 10px 13px;
+        }
+        #mapBtn kbd {
+          display: none;
+        }
+        #context {
+          bottom: 15.2%;
+          left: 55%;
+          font-size: 12px;
+          max-width: 96vw;
+          padding: 9px 15px 9px 9px;
+        }
+        #joy {
+          position: absolute;
+          left: 6%;
+          bottom: 7%;
+          width: 108px;
+          height: 108px;
+          pointer-events: auto;
+          border: 1px solid #ffffff77;
+          border-radius: 100%;
+          background: #16212c35;
+          touch-action: none;
+        }
+        #nub {
+          width: 43px;
+          height: 43px;
+          position: absolute;
+          left: 32px;
+          top: 32px;
+          border-radius: 100%;
+          background: #eff7ff94;
+          border: 1px solid white;
+        }
+        #mobileActions {
+          display: flex;
+          flex-direction: column;
+          gap: 9px;
+          position: absolute;
+          right: 5%;
+          bottom: 83px;
+        }
+        #mobileActions button {
+          font-size: 12px;
+          width: 47px;
+          height: 37px;
+          border-radius: 18px;
+        }
+        #hint {
+          white-space: nowrap;
+          font-size: 11px;
+          top: 17%;
+        }
+        .veil aside {
+          padding: 18px 20px 20px;
+          width: 92vw;
+        }
+        #help dl {
+          font-size: 12px;
+        }
+        #map {
+          max-height: 31vh;
+          object-fit: contain;
+        }
+      }
+      @media (max-width: 415px) {
+        h1 {
+          font-size: 18px;
+          letter-spacing: 0.11em;
+        }
+        #place {
+          font-size: 9px;
+          letter-spacing: 0.08em;
+        }
+        nav {
+          gap: 5px;
+        }
+        .round {
+          width: 31px;
+          height: 31px;
+        }
+      }
+      .filmlook #ui {
+        opacity: 0;
+      }
+      .filmlook #ui * {
+        pointer-events: none;
+      }
+      body:after,
+      body:before {
+        content: '';
+        background: #080b0e;
+        position: fixed;
+        left: 0;
+        right: 0;
+        z-index: 2;
+        pointer-events: none;
+        transition: height 0.42s;
+        height: 0;
+      }
+      body:before {
+        top: 0;
+      }
+      body:after {
+        bottom: 0;
+      }
+      .filmlook:before,
+      .filmlook:after {
+        height: min(8.8vh, 6vw);
+      }
+      #tourBtn {
+        margin-bottom: 8px;
+        width: 100%;
+        border-radius: 7px;
+        color: #ffe9c2;
+        background: #f7d79e16;
+        border: 1px solid #efcd9261;
+        padding: 11px;
+        letter-spacing: 0.08em;
+      }
+      #tourBtn:hover {
+        background: #f7d79e33;
+      }
+      #tourBtn span {
+        font-size: 12px;
+        opacity: 0.85;
+      }
+      #help a {
+        color: #b8c5cc;
+        text-decoration-color: #ffffff55;
+      }
+      #help .sources {
+        margin-bottom: 0;
+        font-size: 11px;
+        color: #99afb9;
+      }
+      @media (max-width: 915px) {
+        #watch {
+          display: none;
+        }
+      }
+      .artguide {
+        margin-top: 15px;
+        color: #c1d3df;
+        line-height: 1.74;
+        font-size: 12px;
+        touch-action: pan-y;
+      }
+      .artguide summary {
+        cursor: pointer;
+        color: #e8daba;
+        font-size: 12px;
+      }
+      .artguide details {
+        padding: 7px 0;
+        border-top: 1px solid #ffffff18;
+      }
+      .artguide p,
+      .artguide p * {
+        user-select: text;
+        -webkit-user-select: text;
+      }
+      .artguide p[lang] {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        letter-spacing: 0;
+      }
+      @media (max-width: 369px) {
+        #brand h1 {
+          font-size: 17px;
+        }
+        nav {
+          gap: 4px;
+        }
+        .round {
+          width: 30px;
+          height: 30px;
+        }
+        #context kbd {
+          display: none;
+        }
+        #context {
+          padding: 9px 12px;
+        }
+      }
+      @media (max-height: 504px) {
+        #context {
+          bottom: 8%;
+        }
+        #joy {
+          transform: scale(0.84);
+          transform-origin: left bottom;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="view" tabindex="0" aria-label="雪湖三维漫游"></canvas>
+    <div id="shade"></div>
+    <div id="ui">
+      <div id="brand">
+        <svg viewBox="0 0 58 50">
+          <circle cx="39" cy="11" r="6" fill="#f4cd87" stroke="none" />
+          <path
+            d="M2 34 18 13 22 17 29 6 54 34 M9 27 18 23 23 25 30 17 39 23 45 22 M16 36 Q30 32 51 37 M10 40 Q28 36 42 40 M21 44 33 44"
+          />
+        </svg>
+        <div>
+          <h1>等山醒来</h1>
+          <p id="place">雪岸 · 徒步</p>
+        </div>
+      </div>
+      <canvas id="compass" width="404" height="106"></canvas>
+      <nav>
+        <button class="round" id="dayBtn" aria-label="切换昼夜 · T"></button
+        ><button class="round" id="snowBtn" aria-label="切换风雪 · G"></button
+        ><button class="round" id="audioBtn" aria-label="环境声音 · B"></button
+        ><button class="round" id="screenshot" aria-label="保存照片 · P"></button
+        ><button class="round" id="fullBtn" aria-label="全屏"></button
+        ><button class="round" id="helpBtn" aria-label="操作说明 · H"></button>
+      </nav>
+      <div id="guide">
+        <div class="hint"><kbd>W A S D</kbd><span id="moveLabel">移动</span></div>
+        <span class="hint"
+          ><svg viewBox="0 0 24 24">
+            <rect x="6" y="2" width="12" height="20" rx="6" />
+            <path d="M12 2v6" /></svg
+          >拖动环顾</span
+        ><button id="persp"><kbd>V</kbd>视角</button
+        ><button id="flyBtn"><kbd>F</kbd><span id="flyLabel">飞行</span></button
+        ><button id="watch"><kbd>C</kbd>运镜</button><button id="homeBtn"><kbd>R</kbd>归岸</button>
+      </div>
+      <button id="context" hidden><kbd>E</kbd><span></span></button>
+      <div id="hint" role="status"></div>
+      <button id="mapBtn" class="glass">
+        <svg viewBox="0 0 24 24"><path d="M2 5 9 2 15 5 22 2 22 19 15 22 9 19 2 22Z M9 2v17 M15 5v17" /></svg
+        >探索地图<kbd>M</kbd>
+      </button>
+      <div id="touch">
+        <div id="joy"><div id="nub"></div></div>
+        <div id="mobileActions">
+          <button class="glass" id="up" hidden>上升</button
+          ><button class="glass" id="down" hidden>下降</button><button class="glass" id="mobV">视角</button
+          ><button class="glass" id="mobF">飞行</button>
+        </div>
+      </div>
+    </div>
+    <div id="veil" class="veil" hidden>
+      <aside id="atlas" hidden>
+        <header>
+          <h2>雪湖漫游</h2>
+          <button class="close" aria-label="收起地图">×</button>
+        </header>
+        <canvas id="map" width="1000" height="590"></canvas>
+        <p class="muted">金色箭头是你。选择下方地点即可前往。</p>
+        <button id="tourBtn">
+          <svg viewBox="0 0 24 24"><path d="M7 4 20 12 7 20Z" /></svg>电影运镜<span>15 秒 · C</span>
+        </button>
+        <div id="dest"></div>
+      </aside>
+      <aside id="help" hidden>
+        <header>
+          <h2>如何漫游</h2>
+          <button class="close" aria-label="关闭说明">×</button>
+        </header>
+        <p class="muted">沿着雪岸走到码头，或到林中找一簇营火。点击水面可以投石，靠近物件会出现互动提示。</p>
+        <dl>
+          <dt>W A S D · Shift</dt>
+          <dd>移动 · 按住快走</dd>
+          <dt>拖动 · 滚轮</dt>
+          <dd>环顾四周 · 推近或拉远</dd>
+          <dt>V · F</dt>
+          <dd>切换跟拍与第一人称 · 自由飞行</dd>
+          <dt>空格 · Q</dt>
+          <dd>飞行时上升 · 下降</dd>
+          <dt>E · 点按提示</dt>
+          <dd>敲风铃、点火、看短片、上岸或登船</dd>
+          <dt>划船</dt>
+          <dd>W 和 S 进退，A 和 D 转向，靠岸按 E 下船</dd>
+          <dt>C</dt>
+          <dd>电影运镜 · 点击画面退出</dd>
+          <dt>M · R</dt>
+          <dd>地图传送 · 返回起点</dd>
+          <dt>T · G · B</dt>
+          <dd>昼夜 · 风雪 · 环境音</dd>
+          <dt>P · U</dt>
+          <dd>保存无界面照片 · 隐藏或显示界面</dd>
+          <dt>H · Esc</dt>
+          <dd>查看说明 · 关闭面板</dd>
+        </dl>
+        <p class="muted">触屏可用左下摇杆移动，右侧滑动环顾，双指捏合调节远近。轻触湖面，听第一声水响。</p>
+        <p class="muted sources">
+          Poly Haven 材质　<a href="https://polyhaven.com/a/snow_01" target="_blank" rel="noopener noreferrer"
+            >雪地</a
+          >　<a href="https://polyhaven.com/a/pine_bark" target="_blank" rel="noopener noreferrer">松树皮</a
+          >　<a href="https://polyhaven.com/a/rock_face_03" target="_blank" rel="noopener noreferrer">岩石</a
+          >　<a href="https://polyhaven.com/a/snow_02" target="_blank" rel="noopener noreferrer">积雪</a>　<a
+            href="https://polyhaven.com/a/weathered_planks"
+            target="_blank"
+            rel="noopener noreferrer"
+            >木纹</a
+          >　<a href="https://polyhaven.com/a/rocky_trail" target="_blank" rel="noopener noreferrer">碎石</a>
+        </p>
+        <details class="artguide" id="artSources">
+          <summary>美术素材与生成提示词</summary>
+          <p>
+            以你的照片和原短片为参考，用内置图像生成工具制作四组贴图。近景人物采用分段三维模型，服装和帆布包分别贴图。原片没有展示的五官、侧脸和背面的林地由此版本补全。雪峰用全景贴图呈现，活动范围为湖区和环湖山林。
+          </p>
+          <details>
+            <summary>人物与服装</summary>
+            <a href="#" data-art="walker" download="walker.png">保存原始贴图 · PNG</a>
+            <p lang="en">
+              Use case: photorealistic-natural. Reference for wardrobe only: the attached image of the
+              traveler in orange. Create one photographic costume texture sheet for projecting onto a 3D
+              walking rig, SQUARE format on a plain light grey studio sweep. Precisely two FULL LENGTH
+              photographs of the same fully dressed adult male traveler (about 30, straight short black
+              windswept hair, East Asian, normal fit build) placed side by side, left a strict rear view as in
+              the reference and right a strict front view. Neutral orthographic long lens shot at waist
+              height. Subject fills 95% height, top of hair and boots all visible. Both views same scale, same
+              relaxed straight upright stance, arms loosely hanging down by his sides, natural long fingers in
+              dark brown leather gloves, ankles separated 23cm. Full detail true human proportions. Soft
+              directional natural cold overcast outdoors lighting, neutral exposure, warm rim on upper
+              shoulders. Editorial photographic realism. Wear a lived-in burnt orange cotton canvas work
+              jacket, loose with natural elbow and back wrinkles, turned down shirt collar and topstitching,
+              exact silhouette in the reference, charcoal relaxed straight jeans with boot wrinkles, scuffed
+              chocolate brown leather hiking boots. In the BACK VIEW a soft large slouchy taupe canvas
+              messenger bag hangs across his lower back to left hip, single broad brown strap diagonally over
+              his RIGHT shoulder exactly as in the reference. Front view same outfit, strap running left of
+              the image to right hip of the image, no bag over chest, with small dark round sunglasses.
+              Visible hair strands, woven seams, creases. Seamless plain floor. No type, no graphics, no
+              grids. Zero illustration or CGI.
+            </p>
+          </details>
+          <details>
+            <summary>远处林木</summary>
+            <a href="#" data-art="treeline" download="treeline.png">保存原始贴图 · PNG</a>
+            <p lang="en">
+              Use case: photorealistic-natural, a panoramic high-resolution photographic game asset atlas.
+              EXACTLY FOUR individual whole natural alpine trees in a straight horizontal row, four very
+              distinct trees, each isolated on a genuinely TRANSPARENT background. All four crowns at top and
+              cut-off at soil line trunks at bottom fully visible, nearly touching the upper/lower edges,
+              spaced apart by transparent gaps, never touching each other. No soil, snowbanks, cast shadow or
+              ground. The view is from a 200mm wildlife lens at mid-height under diffuse sky in the Canadian
+              Rockies in early winter. This is a nature photographer's crisp real photo, very fine needles,
+              not CG. From left to right: 1) asymmetrical mature tall dark green Engelmann spruce dusted
+              unevenly with a LITTLE snow sitting on branch tops, shaggy natural draping boughs and an
+              irregular bare tip. 2) tall narrow black spruce, exposed gray trunk, irregular open sparse
+              weather-beaten crown with gaps and scattered frost, slightly leaning. 3) dense rich dark forest
+              green fir with no snow, jagged different length branches, natural heavily shadowed interior. 4)
+              airy golden amber larch in autumn with fine soft hanging golden needles and delicate branches.
+              Backlit pale amber, retain rich dark forest foliage detail. No decorated trees, no cones of
+              uniform size, no other plants. No text, no labels, no white outline.
+            </p>
+          </details>
+          <details>
+            <summary>松枝、灌木与草丛</summary>
+            <a href="#" data-art="brush" download="brush.png">保存原始贴图 · PNG</a>
+            <p lang="en">
+              A photorealistic transparent PNG texture sheet of isolated winter forest flora photographed on
+              location, for VFX. Landscape aspect. Exactly FOUR separate natural objects in a precise TWO by
+              TWO grid with full transparent gutters. Each object lies entirely in own quadrant and uses all
+              space available, never touching another plant. No dirt or ground. TOP LEFT quadrant: one big
+              triangular bough (branch only) from a dark green wild spruce tree with airy layered hanging
+              sprays of needles, starting at bottom middle extending upward and out to top center, like a
+              feather, dusted with light uneven white snow on top. TOP RIGHT quadrant: another single dark
+              pine bough with brown exposed branch, starts bottom center ends top center, lighter and more
+              ragged sprays of fir needles, no snow. BOTTOM LEFT quadrant: an entire delicate low broad wild
+              leafless miniature willow shrub with brown branches, pale hoarfrost, some fine snowy twigs
+              spreading outwards, the base all gathered at bottom middle. BOTTOM RIGHT quadrant: full sparse
+              clump of straw-colored sedge grasses by frozen lake with dried curled seed heads bent under icy
+              frost and matted patch of fine beige blades at base. NO SHADOW, no labels. Transparent
+              background. Real macro photography, clean sharp botanical details, broken silhouettes, fine
+              twigs, realistic natural cold light, no color fringing or illustration.
+            </p>
+          </details>
+          <details>
+            <summary>雪山与秋林</summary>
+            <a href="#" data-art="peaks" download="peaks.png">保存原始贴图 · PNG</a>
+            <p lang="en">
+              Use case: photorealistic-natural. This still frame is a location and color reference for a
+              panoramic alpine landscape texture for a film. Make a clean high-definition panorama of ONLY the
+              far shore of the same lake with deciduous mountain slopes and snow-capped peaks as in the
+              reference. WIDEST PANORAMIC 3:1 format. View straight across the valley, 70mm panoramic
+              photograph. From left edge to right edge uninterrupted majestic Canadian Rockies in late autumn.
+              Continuous jagged snowcapped mountains with exquisitely sharp craggy slate blue rock and glowing
+              snow ridges, a saddle near the left third, tallest peak on the right third, a second more
+              distant peak behind. Lower half a band of varied rugged mountain ridges and thickly wooded
+              slopes of mixed spruce, streaks of mist and brilliant golden aspens and larch catching the first
+              shafts of luminous pale amber sunlight, deep blue spruce patches. At very bottom edge a far dark
+              fir forest lining the waterline. A perfectly horizontal shoreline across full frame at 96% image
+              height. Only the last 4 percent below that is water. Top 20 percent of image the luminous pale
+              blue gray sky streaked with light clouds, visible sky above every peak even highest. True
+              atmospheric perspective, shot at sunrise by a great nature cinematographer on a clear cold day,
+              lateral morning sun from upper right, no disk of sun. No foreground objects, no people, no
+              separate nearby trees, no close bushes or coastline, no boats, no buildings. All landscape at
+              least two miles distant. No graphics, text or color effects. Authentic photographic detail like
+              a gallery print, natural color.
+            </p>
+          </details>
+        </details>
+      </aside>
+      <div id="roll" hidden>
+        <video controls playsinline id="movie"></video><button class="close" aria-label="回到雪湖">×</button>
+      </div>
+    </div>
+    <div id="boot">
+      <h1>等山醒来</h1>
+      <div></div>
+      <span id="loading">正在铺开雪湖</span>
+    </div>
+    <script>
+      window.addEventListener('error', (ev) => {
+        document.querySelector('#loading').textContent = '请在支持 WebGL 2 的浏览器中打开'
+      })
+    </script>
+    <!-- SNOWLAKE_APP -->
+  </body>
+</html>
