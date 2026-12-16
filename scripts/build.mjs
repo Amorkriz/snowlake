@@ -84,17 +84,14 @@ const script = offline
 const template = await readFile('src/index.html', 'utf8')
 if (!template.includes('<!-- SNOWLAKE_APP -->')) throw new Error('Missing script placeholder')
 const threeLicense = await readFile('node_modules/three/LICENSE', 'utf8')
-const projectLicense = await readFile('LICENSE', 'utf8')
+// Use the project byline in distributed pages. Keep third-party notices verbatim.
+const projectLicense = (await readFile('LICENSE', 'utf8')).replace(
+  'Copyright (c) 2026 Amorkriz',
+  'Copyright (c) 2026 Snowlake author',
+)
 const html = template
   .replace('<!-- SNOWLAKE_APP -->', () => script)
-  .replace(
-    'THREE-LICENSE',
-    () =>
-      'Snowlake code — https://github.com/Amorkriz/snowlake\n' +
-      projectLicense +
-      '\nThree.js\n' +
-      threeLicense,
-  )
+  .replace('THREE-LICENSE', () => 'Snowlake code\n' + projectLicense + '\nThree.js\n' + threeLicense)
 const output = offline ? 'offline/snowlake.html' : 'dist/index.html'
 await writeFile(output, html)
 console.log('Built ' + output)

@@ -34,6 +34,9 @@ async function testPage(url, { offline = false, touch = false } = {}) {
   try {
     await page.locator('#boot').waitFor({ state: 'hidden', timeout: 70000 })
     assert.equal(await page.evaluate(() => !!document.querySelector('canvas').getContext('webgl2')), true)
+    const source = await page.content()
+    assert.doesNotMatch(source, /github\.com|amorkriz/i)
+    assert.match(source, /three\.js authors/i)
     assert.match(await page.locator('#place').textContent(), /跟拍/)
     assert(!requests.some((f) => /\.(mp4|png)$/.test(f)), 'The film and original PNGs should load on demand')
     if (offline) assert.equal(requests.length, 0)
